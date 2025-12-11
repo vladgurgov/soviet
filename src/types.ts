@@ -21,6 +21,20 @@ export interface APIKeys {
   xai: string;
 }
 
+export interface ModelNames {
+  openai: string;
+  anthropic: string;
+  google: string;
+  xai: string;
+}
+
+export const DEFAULT_MODELS: ModelNames = {
+  openai: 'gpt-5.1',
+  anthropic: 'claude-opus-4-5-20251101',
+  google: 'gemini-3-pro-preview',
+  xai: 'grok-4-1-fast-reasoning',
+};
+
 export const PROVIDER_CONFIG: Record<AIProvider, { 
   name: string; 
   model: string;
@@ -42,6 +56,7 @@ export const API_KEY_CONFIG = [
     color: '#10a37f',
     icon: '🤖',
     placeholder: 'sk-...',
+    modelPlaceholder: 'gpt-5.1',
     helpUrl: 'https://platform.openai.com/api-keys',
   },
   {
@@ -51,6 +66,7 @@ export const API_KEY_CONFIG = [
     color: '#d97706',
     icon: '🧠',
     placeholder: 'sk-ant-...',
+    modelPlaceholder: 'claude-opus-4-5-20251101',
     helpUrl: 'https://console.anthropic.com/settings/keys',
   },
   {
@@ -60,6 +76,7 @@ export const API_KEY_CONFIG = [
     color: '#4285f4',
     icon: '✨',
     placeholder: 'AIza...',
+    modelPlaceholder: 'gemini-3-pro-preview',
     helpUrl: 'https://aistudio.google.com/app/apikey',
   },
   {
@@ -69,6 +86,9 @@ export const API_KEY_CONFIG = [
     color: '#1da1f2',
     icon: '🚀',
     placeholder: 'xai-...',
+    modelPlaceholder: 'grok-4-1-fast-reasoning',
     helpUrl: 'https://console.x.ai/',
   },
 ];
+
+

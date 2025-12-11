@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useStore } from './store';
-import { API_KEY_CONFIG, APIKeys } from './types';
+import { API_KEY_CONFIG, APIKeys, ModelNames } from './types';
 import './SettingsModal.css';
 
 interface Props {
@@ -8,23 +8,42 @@ interface Props {
 }
 
 function SettingsModal({ onClose }: Props) {
-  const { apiKeys, setApiKey, loadApiKeys } = useStore();
+  const { apiKeys, setApiKey, loadApiKeys, modelNames, setModelName, loadModelNames } = useStore();
   const [localKeys, setLocalKeys] = useState<APIKeys>(apiKeys);
+  const [localModels, setLocalModels] = useState<ModelNames>(modelNames);
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
-  const [saved, setSaved] = useState<Record<string, boolean>>({});
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     loadApiKeys();
-  }, [loadApiKeys]);
+    loadModelNames();
+  }, [loadApiKeys, loadModelNames]);
 
   useEffect(() => {
     setLocalKeys(apiKeys);
   }, [apiKeys]);
 
-  const handleSave = (id: keyof APIKeys) => {
-    setApiKey(id, localKeys[id]);
-    setSaved({ ...saved, [id]: true });
-    setTimeout(() => setSaved({ ...saved, [id]: false }), 2000);
+  useEffect(() => {
+    setLocalModels(modelNames);
+  }, [modelNames]);
+
+  const handleSaveAll = () => {
+    // Save all API keys
+    (Object.keys(localKeys) as (keyof APIKeys)[]).forEach((id) => {
+      if (localKeys[id] !== apiKeys[id]) {
+        setApiKey(id, localKeys[id]);
+      }
+    });
+    
+    // Save all model names
+    (Object.keys(localModels) as (keyof ModelNames)[]).forEach((id) => {
+      if (localModels[id] !== modelNames[id]) {
+        setModelName(id, localModels[id]);
+      }
+    });
+
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
   };
 
   const toggleShowKey = (id: string) => {
@@ -37,6 +56,10 @@ function SettingsModal({ onClose }: Props) {
     }
   };
 
+  const hasChanges = 
+    (Object.keys(localKeys) as (keyof APIKeys)[]).some(id => localKeys[id] !== apiKeys[id]) ||
+    (Object.keys(localModels) as (keyof ModelNames)[]).some(id => localModels[id] !== modelNames[id]);
+
   return (
     <div className="modal-backdrop" onClick={handleBackdropClick}>
       <div className="modal">
@@ -47,14 +70,12 @@ function SettingsModal({ onClose }: Props) {
         
         <div className="modal-content">
           <p className="modal-description">
-            Enter your API keys to enable each AI provider. Keys are stored locally in your browser.
+            Enter your API keys and model names for each AI provider. Settings are stored locally in your browser.
           </p>
 
           <div className="api-keys-grid">
             {API_KEY_CONFIG.map((config) => {
               const hasKey = !!localKeys[config.id];
-              const isChanged = localKeys[config.id] !== apiKeys[config.id];
-              const isSaved = saved[config.id];
 
               return (
                 <div 
@@ -73,29 +94,37 @@ function SettingsModal({ onClose }: Props) {
                     </div>
                   </div>
                   
-                  <div className="api-key-input-row">
-                    <input
-                      type={showKeys[config.id] ? 'text' : 'password'}
-                      className="api-key-input"
-                      value={localKeys[config.id]}
-                      onChange={(e) => setLocalKeys({ ...localKeys, [config.id]: e.target.value })}
-                      placeholder={config.placeholder}
-                    />
-                    <button 
-                      className="toggle-visibility-btn"
-                      onClick={() => toggleShowKey(config.id)}
-                      title={showKeys[config.id] ? 'Hide' : 'Show'}
-                    >
-                      {showKeys[config.id] ? '🙈' : '👁️'}
-                    </button>
-                    <button
-                      className={`save-btn ${isSaved ? 'saved' : ''}`}
-                      onClick={() => handleSave(config.id)}
-                      disabled={!isChanged}
-                      style={{ backgroundColor: isChanged ? config.color : undefined }}
-                    >
-                      {isSaved ? '✓ Saved' : 'Save'}
-                    </button>
+                  <div className="input-group">
+                    <label className="input-label">API Key</label>
+                    <div className="api-key-input-row">
+                      <input
+                        type={showKeys[config.id] ? 'text' : 'password'}
+                        className="api-key-input"
+                        value={localKeys[config.id]}
+                        onChange={(e) => setLocalKeys({ ...localKeys, [config.id]: e.target.value })}
+                        placeholder={config.placeholder}
+                      />
+                      <button 
+                        className="toggle-visibility-btn"
+                        onClick={() => toggleShowKey(config.id)}
+                        title={showKeys[config.id] ? 'Hide' : 'Show'}
+                      >
+                        {showKeys[config.id] ? '🙈' : '👁️'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="input-group">
+                    <label className="input-label">Model Name</label>
+                    <div className="api-key-input-row">
+                      <input
+                        type="text"
+                        className="api-key-input model-input"
+                        value={localModels[config.id]}
+                        onChange={(e) => setLocalModels({ ...localModels, [config.id]: e.target.value })}
+                        placeholder={config.modelPlaceholder}
+                      />
+                    </div>
                   </div>
                   
                   <a 
@@ -109,6 +138,16 @@ function SettingsModal({ onClose }: Props) {
                 </div>
               );
             })}
+          </div>
+
+          <div className="modal-footer">
+            <button 
+              className={`save-all-btn ${saved ? 'saved' : ''}`}
+              onClick={handleSaveAll}
+              disabled={!hasChanges && !saved}
+            >
+              {saved ? '✓ Saved!' : 'Save All Settings'}
+            </button>
           </div>
 
           <div className="privacy-notice">
@@ -125,3 +164,4 @@ function SettingsModal({ onClose }: Props) {
 }
 
 export default SettingsModal;
+

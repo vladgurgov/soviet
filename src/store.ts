@@ -1,11 +1,16 @@
 import { create } from 'zustand';
-import { Message, Conversation, APIKeys, AIProvider } from './types';
+import { Message, Conversation, APIKeys, AIProvider, ModelNames, DEFAULT_MODELS } from './types';
 
 interface AppState {
   // API Keys
   apiKeys: APIKeys;
   setApiKey: (provider: keyof APIKeys, key: string) => void;
   loadApiKeys: () => void;
+  
+  // Model Names
+  modelNames: ModelNames;
+  setModelName: (provider: keyof ModelNames, name: string) => void;
+  loadModelNames: () => void;
   
   // Conversations
   conversations: Conversation;
@@ -70,6 +75,23 @@ export const useStore = create<AppState>((set) => ({
     set({ apiKeys: { openai, anthropic, google, xai } });
   },
   
+  modelNames: { ...DEFAULT_MODELS },
+  
+  setModelName: (provider, name) => {
+    localStorage.setItem(`soviet_model_${provider}`, name);
+    set((state) => ({
+      modelNames: { ...state.modelNames, [provider]: name },
+    }));
+  },
+  
+  loadModelNames: () => {
+    const openai = localStorage.getItem('soviet_model_openai') || DEFAULT_MODELS.openai;
+    const anthropic = localStorage.getItem('soviet_model_anthropic') || DEFAULT_MODELS.anthropic;
+    const google = localStorage.getItem('soviet_model_google') || DEFAULT_MODELS.google;
+    const xai = localStorage.getItem('soviet_model_xai') || DEFAULT_MODELS.xai;
+    set({ modelNames: { openai, anthropic, google, xai } });
+  },
+  
   conversations: initialConversation,
   
   addMessage: (provider, message) => {
@@ -114,3 +136,5 @@ export const useStore = create<AppState>((set) => ({
     set({ showSettings: show });
   },
 }));
+
+

@@ -33,23 +33,24 @@ function logError(provider: string, error: object) {
   console.groupEnd();
 }
 
-// OpenAI ChatGPT API (GPT-5.1 - latest flagship model)
+// OpenAI ChatGPT API
 export async function callChatGPT(
   apiKey: string,
   messages: Message[],
-  userMessage: string
+  userMessage: string,
+  modelName: string
 ): Promise<string> {
   const formattedMessages = formatMessages(messages);
   formattedMessages.push({ role: 'user', content: userMessage });
 
   const url = 'https://api.openai.com/v1/chat/completions';
   const body = {
-    model: 'gpt-5.1',
+    model: modelName,
     messages: formattedMessages,
     max_completion_tokens: 8192,
   };
 
-  logRequest('ChatGPT', 'gpt-5.1', url, body);
+  logRequest('ChatGPT', modelName, url, body);
 
   const response = await fetch(url, {
     method: 'POST',
@@ -71,11 +72,12 @@ export async function callChatGPT(
   return data.choices[0].message.content;
 }
 
-// Anthropic Claude API (Claude Opus 4.5 - most advanced model)
+// Anthropic Claude API
 export async function callClaude(
   apiKey: string,
   messages: Message[],
-  userMessage: string
+  userMessage: string,
+  modelName: string
 ): Promise<string> {
   const formattedMessages = formatMessages(messages);
   formattedMessages.push({ role: 'user', content: userMessage });
@@ -87,12 +89,12 @@ export async function callClaude(
 
   const url = 'https://api.anthropic.com/v1/messages';
   const body = {
-    model: 'claude-opus-4-5-20251101',
+    model: modelName,
     max_tokens: 8192,
     messages: claudeMessages,
   };
 
-  logRequest('Claude', 'claude-opus-4-5-20251101', url, body);
+  logRequest('Claude', modelName, url, body);
 
   const response = await fetch(url, {
     method: 'POST',
@@ -116,11 +118,12 @@ export async function callClaude(
   return data.content[0].text;
 }
 
-// Google Gemini API (Gemini 3 Pro - latest model)
+// Google Gemini API
 export async function callGemini(
   apiKey: string,
   messages: Message[],
-  userMessage: string
+  userMessage: string,
+  modelName: string
 ): Promise<string> {
   const contents = messages.map((m) => ({
     role: m.role === 'user' ? 'user' : 'model',
@@ -128,7 +131,7 @@ export async function callGemini(
   }));
   contents.push({ role: 'user', parts: [{ text: userMessage }] });
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-preview:generateContent?key=${apiKey.substring(0, 8)}...`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey.substring(0, 8)}...`;
   const body = {
     contents,
     generationConfig: {
@@ -136,10 +139,10 @@ export async function callGemini(
     },
   };
 
-  logRequest('Gemini', 'gemini-3-pro-preview', url, body);
+  logRequest('Gemini', modelName, url, body);
 
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-pro-preview:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
     {
       method: 'POST',
       headers: {
@@ -160,23 +163,24 @@ export async function callGemini(
   return data.candidates[0].content.parts[0].text;
 }
 
-// xAI Grok API (Grok 4.1 - most advanced model)
+// xAI Grok API
 export async function callGrok(
   apiKey: string,
   messages: Message[],
-  userMessage: string
+  userMessage: string,
+  modelName: string
 ): Promise<string> {
   const formattedMessages = formatMessages(messages);
   formattedMessages.push({ role: 'user', content: userMessage });
 
   const url = 'https://api.x.ai/v1/chat/completions';
   const body = {
-    model: 'grok-4-1-fast-reasoning',
+    model: modelName,
     messages: formattedMessages,
     max_tokens: 8192,
   };
 
-  logRequest('Grok', 'grok-4-1-fast-reasoning', url, body);
+  logRequest('Grok', modelName, url, body);
 
   const response = await fetch(url, {
     method: 'POST',
@@ -201,20 +205,21 @@ export async function callGrok(
 // Call all providers in parallel
 export async function callAllProviders(
   apiKeys: { openai: string; anthropic: string; google: string; xai: string },
+  modelNames: { openai: string; anthropic: string; google: string; xai: string },
   conversations: { chatgpt: Message[]; claude: Message[]; gemini: Message[]; grok: Message[] },
   userMessage: string,
   onResponse: (provider: AIProvider, response: string) => void,
   onError: (provider: AIProvider, error: string) => void,
   onLoading: (provider: AIProvider, loading: boolean) => void
 ): Promise<void> {
-  const providers: { key: AIProvider; apiKey: string; call: typeof callChatGPT; messages: Message[] }[] = [
-    { key: 'chatgpt', apiKey: apiKeys.openai, call: callChatGPT, messages: conversations.chatgpt },
-    { key: 'claude', apiKey: apiKeys.anthropic, call: callClaude, messages: conversations.claude },
-    { key: 'gemini', apiKey: apiKeys.google, call: callGemini, messages: conversations.gemini },
-    { key: 'grok', apiKey: apiKeys.xai, call: callGrok, messages: conversations.grok },
+  const providers: { key: AIProvider; apiKey: string; modelName: string; call: typeof callChatGPT; messages: Message[] }[] = [
+    { key: 'chatgpt', apiKey: apiKeys.openai, modelName: modelNames.openai, call: callChatGPT, messages: conversations.chatgpt },
+    { key: 'claude', apiKey: apiKeys.anthropic, modelName: modelNames.anthropic, call: callClaude, messages: conversations.claude },
+    { key: 'gemini', apiKey: apiKeys.google, modelName: modelNames.google, call: callGemini, messages: conversations.gemini },
+    { key: 'grok', apiKey: apiKeys.xai, modelName: modelNames.xai, call: callGrok, messages: conversations.grok },
   ];
 
-  const promises = providers.map(async ({ key, apiKey, call, messages }) => {
+  const promises = providers.map(async ({ key, apiKey, modelName, call, messages }) => {
     if (!apiKey) {
       onError(key, 'API key not configured');
       return;
@@ -222,7 +227,7 @@ export async function callAllProviders(
 
     onLoading(key, true);
     try {
-      const response = await call(apiKey, messages, userMessage);
+      const response = await call(apiKey, messages, userMessage, modelName);
       onResponse(key, response);
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -234,3 +239,5 @@ export async function callAllProviders(
 
   await Promise.all(promises);
 }
+
+

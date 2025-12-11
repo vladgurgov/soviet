@@ -12,6 +12,8 @@ function App() {
   const {
     apiKeys,
     loadApiKeys,
+    modelNames,
+    loadModelNames,
     conversations,
     addMessage,
     clearConversations,
@@ -26,7 +28,8 @@ function App() {
 
   useEffect(() => {
     loadApiKeys();
-  }, [loadApiKeys]);
+    loadModelNames();
+  }, [loadApiKeys, loadModelNames]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -54,6 +57,7 @@ function App() {
     // Call all providers
     await callAllProviders(
       apiKeys,
+      modelNames,
       conversations,
       userMessage,
       (provider, response) => {
@@ -135,7 +139,7 @@ function App() {
                         <div className="card-header">
                           <span className="card-icon">{config.icon}</span>
                           <span className="card-name">{config.name}</span>
-                          <span className="card-model">{config.model}</span>
+                          <span className="card-model">{modelNames[config.keyName]}</span>
                         </div>
                         <div className="card-content">
                           {isLoading ? (
@@ -184,6 +188,11 @@ function App() {
             Send →
           </button>
         </div>
+        <div className="footer-links">
+          <a href="https://github.com/vladgurgov/soviet" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
+        </div>
       </footer>
 
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
@@ -192,3 +201,5 @@ function App() {
 }
 
 export default App;
+
+
