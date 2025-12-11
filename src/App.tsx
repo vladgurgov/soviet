@@ -1,4 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { useStore } from './store';
 import { callAllProviders } from './api';
 import { AIProvider, PROVIDER_CONFIG } from './types';
@@ -152,7 +154,9 @@ function App() {
                           ) : error ? (
                             <div className="error">{error}</div>
                           ) : responseMsg ? (
-                            <div className="response-text">{responseMsg.content}</div>
+                            <div className="response-text markdown-content">
+                              <ReactMarkdown remarkPlugins={[remarkGfm]}>{responseMsg.content}</ReactMarkdown>
+                            </div>
                           ) : (
                             <div className="placeholder">
                               {apiKeys[config.keyName] ? 'No response' : 'API key not configured'}
